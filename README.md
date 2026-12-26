@@ -1,22 +1,20 @@
 # [jasperan.github.io](https://jasperan.github.io/)
 
-Personal portfolio site for jasperan (AI Engineer, Oracle Developer Advocate). Static HTML served via GitHub Pages.
+Nacho Martinez's portfolio. Every project, talk, article and course on the page is stored as a row of 256 numbers, and the page can be asked about them: it embeds your question in the browser and sorts itself by cosine similarity.
 
-## Screenshots
+![The page after being asked about agents that forget](assets/screenshots/hero.webp)
 
-![Hero](assets/screenshots/hero.png)
+![Oracle Vector Agent](assets/screenshots/recent.webp)
 
-![About](assets/screenshots/about.png)
+![After Hours](assets/screenshots/after-hours.webp)
 
-![Projects](assets/screenshots/projects.png)
+![Projects](assets/screenshots/projects.webp)
 
-![Speaking](assets/screenshots/speaking.png)
+![Courses](assets/screenshots/courses.webp)
 
-![Media](assets/screenshots/media.png)
+![Talks](assets/screenshots/talks.webp)
 
-![Contact](assets/screenshots/contact.png)
-
-## Running Locally
+## Run it
 
 ```bash
 git clone https://github.com/jasperan/jasperan.github.io.git
@@ -25,19 +23,25 @@ python3 -m http.server 8000
 # Open http://localhost:8000
 ```
 
-No build step required. It's a static HTML site.
+It is plain HTML, CSS and JavaScript in one file. Pushes to `main` are served by GitHub Pages.
 
-## Deployment
+## Add a project, talk or article
 
-Pushes to `main` are served automatically by GitHub Pages at [jasperan.github.io](https://jasperan.github.io/).
+1. Copy a neighbouring row in `index.html`. Give it its own `data-m` id, and set `data-kind`, `data-title` and `data-meta`. `data-about` adds words for the search that the page does not show.
+2. Update the counts in the copy. The tests name any you miss.
+3. Rebuild the vectors and run the tests:
+
+```bash
+uv run tools/build_memory.py
+python3 -m unittest discover -s tests
+```
 
 ## Structure
 
 | Path | Purpose |
 |------|---------|
-| `index.html` | Current portfolio (editorial, dark-mode default) — served at [`/`](https://jasperan.github.io/) |
-| `v1/index.html` | Archived brutalist version — served at [`/v1/`](https://jasperan.github.io/v1/) |
-| `index-v2.html` | Intermediate redesign draft (kept for reference) |
-| `index-original.html` | Earliest version, kept as archive |
-| `assets/screenshots/` | Section screenshots used above |
-| `old/` | Archived legacy Mobirise output (inactive) |
+| `index.html` | The live page, with its vectors inside |
+| `tools/build_memory.py` | Reads `index.html`, embeds each item with [potion-base-8M](https://huggingface.co/minishlab/potion-base-8M) and writes the vectors back |
+| `assets/memory/` | The word table the browser uses to embed a question, loaded when you first type one |
+| `assets/img/`, `assets/fonts/` | Pictures, the After Hours loop and the two typefaces (SIL Open Font License) |
+| `v1/`, `old/`, `index-v2.html`, `index-original.html` | Earlier versions, kept as an archive |

@@ -3,6 +3,8 @@
 Stdlib only: no network, no browser, no build step.
 Run: python3 -m unittest discover -s tests
 """
+import base64
+import json
 import re
 import shutil
 import subprocess
@@ -15,10 +17,9 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from site_page import ROOT, Page, number_from_word, strip_css_comments
+from site_page import ROOT, Page, strip_css_comments
 
 INDEX = ROOT / "index.html"
-NUMBER = r"(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\d+)"
 
 
 class GitHubPagesLike(SimpleHTTPRequestHandler):
@@ -59,21 +60,13 @@ class LivePageTest(unittest.TestCase):
     def setUpClass(cls):
         cls.page = Page(INDEX)
 
-    def test_page_depends_on_no_local_files(self):
-        """index.html is one self-contained file: inline CSS/JS, remote fonts, scripts and images."""
-        local = []
-        for tag, attrs, line in self.page.elements:
-            if tag == "a":
-                continue  # navigation links: test_local_links_resolve_to_files
-            for key in ("src", "href", "poster", "data"):
-                ref = attrs.get(key, "")
-                if ref and not ref.startswith(("https://", "data:", "#")):
-                    local.append(f"line {line}: <{tag} {key}={ref!r}>")
-        css = strip_css_comments("\n".join(self.page.styles))
-        for ref in re.findall(r"url\(\s*[\"']?([^)\"']+)", css):
-            if not ref.startswith(("https://", "data:", "#", "%23")):
-                local.append(f"css url({ref!r})")
-        self.assertEqual(local, [], "inline it, or load it from an https:// URL")
+    def test_images_fonts_and_films_exist(self):
+        refs = [attrs[key] for tag, attrs, _ in self.page.elements if tag != "a"
+                for key in ("src", "href", "poster") if attrs.get(key)]
+        refs += re.findall(r"url\(\s*[\"']?([^)\"']+)", strip_css_comments("\n".join(self.page.styles)))
+        refs += [f"assets/memory/{name}" for name in ("vocab.txt", "table.bin")]
+        local = [ref for ref in refs if not ref.startswith(("https://", "data:", "#"))]
+        self.assertEqual([ref for ref in local if not (ROOT / ref).is_file()], [])
 
     def test_local_links_resolve_to_files(self):
         broken = []
@@ -152,19 +145,36 @@ class LivePageTest(unittest.TestCase):
         self.assertEqual(failures, [], "one syntax error silently disables every script on the page")
 
     def test_filter_chips_and_project_rows_agree(self):
-        rows = self.page.with_class("a", "proj-row")
-        chips = {attrs["data-filter"] for attrs in self.page.with_class("button", "chip") if "data-filter" in attrs}
-        categories = {c for attrs in rows for c in attrs.get("data-cat", "").split()}
-        self.assertEqual(categories, chips - {"all"}, "every row category needs a chip and every chip needs rows")
-        total = re.search(r'data-filter="all"[^>]*>\s*All\s*<span[^>]*>\s*(\d+)\s*</span>', self.page.text)
-        if total:
-            self.assertEqual(int(total.group(1)), len(rows), "the 'All' chip must show how many rows there are")
+        rows = [attrs["data-cat"].split() for attrs in self.page.with_class("a", "proj-row")]
+        chips = {name: int(count) for name, count in
+                 re.findall(r'data-filter="(\w+)"[^>]*>[^<]*<span>(\d+)</span>', self.page.text)}
+        self.assertEqual(chips.pop("all"), len(rows))
+        self.assertEqual(chips, {c: sum(c in row for row in rows) for c in {c for row in rows for c in row}})
 
-    def test_featured_blurb_counts_the_featured_cards(self):
-        cards = self.page.with_class("a", "bento")
-        blurb = re.search(rf"\b{NUMBER} I'd actually point someone to", self.page.text, re.I)
-        self.assertIsNotNone(blurb, "featured blurb not found: update this test if it was reworded")
-        self.assertEqual(number_from_word(blurb.group(1)), len(cards))
+
+class MemoryTest(unittest.TestCase):
+    """index.html carries its own vectors. When one of these fails: uv run tools/build_memory.py"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.page = Page(INDEX)
+        cls.memory = json.loads(next(src for attrs, src in cls.page.scripts if attrs.get("id") == "memory"))
+
+    def test_every_item_on_the_page_has_a_row(self):
+        items = [attrs["data-m"] for _, attrs, _ in self.page.elements if "data-m" in attrs]
+        self.assertEqual(self.memory["ids"], items)
+        self.assertEqual(len(base64.b64decode(self.memory["rows"])), len(items) * 256)
+
+    def test_every_suggested_question_is_stored(self):
+        tries = re.findall(r"<button[^>]*data-try>([^<]+)<", self.page.text)
+        self.assertEqual(list(self.memory["asked"]), tries)
+        self.assertIn(self.memory["first"], tries)
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_the_browser_embeds_like_the_model_that_made_the_rows(self):
+        result = subprocess.run(["node", str(ROOT / "tests" / "embed.mjs")], capture_output=True, text=True, check=True)
+        for question, similarity in json.loads(result.stdout).items():
+            self.assertGreater(similarity, 0.97, question)
 
 
 class ReadmeTest(unittest.TestCase):
