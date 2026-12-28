@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nacho Martinez, AI engineer: memory for AI agents</title>
 <meta name="description" content="Nacho Martinez builds memory for AI agents at Oracle: open-source projects, two DeepLearning.AI courses, 16 conference stages and the writing behind them.">
-<meta name="theme-color" content="#eceeed">
+<meta name="theme-color" content="#10141f">
 <link rel="canonical" href="https://jasperan.github.io/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://jasperan.github.io/">
@@ -22,10 +22,11 @@
   const root = document.documentElement;
   let theme;
   try { theme = localStorage.getItem("theme"); } catch {}
-  if (theme !== "light" && theme !== "dark") theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-  root.dataset.theme = theme;
+  if (theme === "light") {
+    root.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]').content = "#eceeed";
+  }
   root.classList.add("js");
-  if (theme === "dark") document.querySelector('meta[name="theme-color"]').content = "#10141f";
 })();
 </script>
 <style>

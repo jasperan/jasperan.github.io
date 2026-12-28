@@ -30,15 +30,15 @@ class CountTest(unittest.TestCase):
 
 
 class ToolbarColourTest(unittest.TestCase):
-    def test_theme_color_is_declared_once_in_the_head_and_matches_the_default_light_background(self):
+    def test_theme_color_is_declared_once_in_the_head_and_matches_the_default_dark_background(self):
         page = Page(INDEX)
         in_head = [attrs for tag, attrs, _ in page.head if tag == "meta" and attrs.get("name") == "theme-color"]
         in_page = page.find("meta", name="theme-color")
         self.assertEqual((len(in_head), len(in_page)), (1, 1), "exactly one <meta name=theme-color>, in <head>")
         css = strip_css_comments("\n".join(page.styles))
-        light = re.search(r':root\[data-theme="light"\]\s*\{([^}]*)\}', css).group(1)
-        background = re.search(r"--paper\s*:\s*(#[0-9a-fA-F]{6})", light).group(1)
-        self.assertTrue(page.find("html", **{"data-theme": "light"}), "light must be the static default theme")
+        dark = re.search(r':root\[data-theme="dark"\]\s*\{([^}]*)\}', css).group(1)
+        background = re.search(r"--paper\s*:\s*(#[0-9a-fA-F]{6})", dark).group(1)
+        self.assertTrue(page.find("html", **{"data-theme": "dark"}), "dark must be the static default theme")
         self.assertEqual(in_head[0].get("content", "").lower(), background.lower())
 
 
