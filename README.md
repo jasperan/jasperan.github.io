@@ -45,3 +45,7 @@ python3 -m unittest discover -s tests
 | `assets/memory/` | The word table the browser uses to embed a question, loaded when you first type one |
 | `assets/img/`, `assets/fonts/` | Pictures, the After Hours loop and the two typefaces (SIL Open Font License) |
 | `v1/`, `old/`, `index-v2.html`, `index-original.html` | Earlier versions, kept as an archive |
+
+## License
+
+MIT, see [LICENSE](LICENSE). Third-party files, such as the fonts and the theme and plugins under `old/`, keep their own licenses.
